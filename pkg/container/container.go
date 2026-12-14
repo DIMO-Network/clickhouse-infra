@@ -68,6 +68,10 @@ func CreateClickHouseContainer(ctx context.Context, settings config.Settings) (*
 		chmodule.WithDatabase(settings.Database),
 		chmodule.WithUsername(settings.User),
 		chmodule.WithPassword(settings.Password),
+		// Since 25.x the image's entrypoint locks the default user out of the
+		// network when it has no password, which every caller that passes no
+		// password relies on. Skip that setup step.
+		testcontainers.WithEnv(map[string]string{"CLICKHOUSE_SKIP_USER_SETUP": "1"}),
 		WithCerts(caCert, clientCerts),
 	)
 	if err != nil {
