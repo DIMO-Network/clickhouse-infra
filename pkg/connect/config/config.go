@@ -19,6 +19,14 @@ type Settings struct {
 	// DialTimeout is the timeout for dialing the clickhouse database.
 	// defaults to 30s
 	DialTimeout string `env:"CLICKHOUSE_DIAL_TIMEOUT" yaml:"CLICKHOUSE_DIAL_TIMEOUT"`
+	// MaxOpenConns caps open connections to clickhouse.
+	// 0 keeps the clickhouse-go default (MaxIdleConns + 5).
+	MaxOpenConns int `env:"CLICKHOUSE_MAX_OPEN_CONNS" yaml:"CLICKHOUSE_MAX_OPEN_CONNS"`
+	// MaxIdleConns is how many connections stay open between queries.
+	// Connections over this number are closed after each query and redialed
+	// for the next one, so set it to MaxOpenConns for bursty traffic.
+	// 0 keeps the clickhouse-go default (5).
+	MaxIdleConns int `env:"CLICKHOUSE_MAX_IDLE_CONNS" yaml:"CLICKHOUSE_MAX_IDLE_CONNS"`
 
 	RootCAs *x509.CertPool `env:"-" yaml:"-"`
 }

@@ -17,7 +17,7 @@ VERSION   := $(shell git describe --tags || echo "v0.0.0")
 VER_CUT   := $(shell echo $(VERSION) | cut -c2-)
 
 # Dependency versions
-GOLANGCI_VERSION   = latest
+GOLANGCI_VERSION   = v2.16.0
 
 help:
 	@echo "\nSpecify a subcommand:\n"
@@ -39,8 +39,13 @@ test: ## Run the all tests
 lint: ## Run the linter
 	@golangci-lint run --timeout 5m
 
-tools-golangci-lint: ## Install golangci-lint
+tools-golangci-lint: ## Install golangci-lint (pinned release, checksum-verified)
 	@mkdir -p $(PATHINSTBIN)
-	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | BINARY=golangci-lint bash -s -- ${GOLANGCI_VERSION}
+	@set -e; V=$(GOLANGCI_VERSION:v%=%); F=golangci-lint-$$V-$$(go env GOOS)-$$(go env GOARCH); T=$$(mktemp -d); \
+	U=https://github.com/golangci/golangci-lint/releases/download/v$$V; \
+	curl -sSfL -o $$T/$$F.tar.gz $$U/$$F.tar.gz; \
+	curl -sSfL -o $$T/sums.txt $$U/golangci-lint-$$V-checksums.txt; \
+	cd $$T && grep " $$F.tar.gz$$" sums.txt | (sha256sum -c - 2>/dev/null || shasum -a 256 -c -); \
+	tar -xzf $$T/$$F.tar.gz -C $$T && mv $$T/$$F/golangci-lint $(PATHINSTBIN)/golangci-lint && rm -rf $$T
 
 tools: tools-golangci-lint  ## Install all tools
