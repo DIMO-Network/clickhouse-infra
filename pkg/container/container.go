@@ -63,16 +63,20 @@ func CreateClickHouseContainer(ctx context.Context, settings config.Settings) (*
 	if err != nil {
 		return nil, fmt.Errorf("failed to create certs: %w", err)
 	}
-	clickHouseContainer, err := chmodule.Run(ctx, "clickhouse/clickhouse-server:25.12.1.649-alpine",
+	opts := []testcontainers.ContainerCustomizer{
 		chmodule.WithDatabase(settings.Database),
 		chmodule.WithUsername(settings.User),
 		chmodule.WithPassword(settings.Password),
+		WithCerts(caCert, clientCerts),
+	}
+	if settings.Password == "" {
 		// Since 25.x the image's entrypoint locks the default user out of the
 		// network when it has no password, which every caller that passes no
-		// password relies on. Skip that setup step.
-		testcontainers.WithEnv(map[string]string{"CLICKHOUSE_SKIP_USER_SETUP": "1"}),
-		WithCerts(caCert, clientCerts),
-	)
+		// password relies on. Skip that setup step. Only then: with a password
+		// the setup step is what gives the user that password.
+		opts = append(opts, testcontainers.WithEnv(map[string]string{"CLICKHOUSE_SKIP_USER_SETUP": "1"}))
+	}
+	clickHouseContainer, err := chmodule.Run(ctx, "clickhouse/clickhouse-server:25.12.1.649-alpine", opts...)
 	if err != nil {
 		return nil, fmt.Errorf("failed to start clickhouse container: %w", err)
 	}
