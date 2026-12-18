@@ -13,7 +13,6 @@ import (
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/DIMO-Network/clickhouse-infra/pkg/connect"
 	"github.com/DIMO-Network/clickhouse-infra/pkg/connect/config"
-	"github.com/docker/go-connections/nat"
 	"github.com/mdelapenya/tlscert"
 	"github.com/testcontainers/testcontainers-go"
 	chmodule "github.com/testcontainers/testcontainers-go/modules/clickhouse"
@@ -23,7 +22,7 @@ const (
 	defaultUser = "default"
 	defaultDB   = "dimo"
 	// SecureNativePort is the secure port for the ClickHouse container.
-	SecureNativePort = nat.Port("9440/tcp")
+	SecureNativePort = "9440/tcp"
 )
 
 var secureConfigXML = []byte(`
@@ -96,7 +95,7 @@ func CreateClickHouseContainer(ctx context.Context, settings config.Settings) (*
 	if err != nil {
 		return nil, fmt.Errorf("failed to get clickhouse port: %w", err)
 	}
-	settings.Port = port.Int()
+	settings.Port = int(port.Num())
 	settings.RootCAs = rootCAs
 	return &Container{
 		ClickHouseContainer: clickHouseContainer,
@@ -164,7 +163,7 @@ func createCert() (*tlscert.Certificate, *tlscert.Certificate, error) {
 // WithCerts is a customize request option that adds the certificates to the clickhouse container.
 func WithCerts(caCert, clientCerts *tlscert.Certificate) testcontainers.CustomizeRequestOption {
 	return func(req *testcontainers.GenericContainerRequest) error {
-		req.ExposedPorts = append(req.ExposedPorts, SecureNativePort.Port())
+		req.ExposedPorts = append(req.ExposedPorts, SecureNativePort)
 		ca := testcontainers.ContainerFile{
 			Reader:            bytes.NewReader(caCert.Bytes),
 			ContainerFilePath: "/etc/clickhouse-server/certs/ca.crt",
